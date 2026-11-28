@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GTA Map – Éditeur</title>
+<style>
+:root{--bg:#f4f4f2;--pn:#fff;--tx:#1b1b1b;--mu:#666;--bd:#d8d8d4;--ac:#e8590c;--cv:#cfd3d0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15171a;--pn:#1f2226;--tx:#eceae6;--mu:#9a9a96;--bd:#33373c;--ac:#ff8a3d;--cv:#0e0f11}}
+:root[data-theme="dark"]{--bg:#15171a;--pn:#1f2226;--tx:#eceae6;--mu:#9a9a96;--bd:#33373c;--ac:#ff8a3d;--cv:#0e0f11}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:14px system-ui,-apple-system,Segoe UI,sans-serif;display:grid;grid-template-columns:270px 1fr;overflow:hidden}
+aside{background:var(--pn);border-right:1px solid var(--bd);padding:12px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+h1{font-size:16px;margin:0}h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);margin:0 0 6px}
+button,.btn{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:7px 10px;cursor:pointer;text-align:center}
+button:hover,.btn:hover{border-color:var(--ac)}button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row>*{flex:1 1 auto}
+input[type=text]{width:100%;font:inherit;padding:7px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+input[type=range]{width:100%}input[type=color]{width:42px;height:34px;padding:0;border:1px solid var(--bd);border-radius:8px;background:none;flex:0 0 42px}
+.ly{display:flex;align-items:center;gap:6px;padding:5px 6px;border:1px solid var(--bd);border-radius:8px;margin-bottom:4px}
+.ly.sel{border-color:var(--ac)}.ly span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.ly button{padding:2px 7px}.small{color:var(--mu);font-size:12px;line-height:1.4}
+main{position:relative;min-width:0;min-height:0;background:var(--cv)}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#hint{position:absolute;left:10px;top:10px;background:var(--pn);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;font-size:12px;max-width:calc(100% - 260px)}
+#zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;z-index:9}
+#modal[hidden]{display:none}
+#eimg{max-width:100%;max-height:72vh;background:repeating-conic-gradient(#888 0 25%,#aaa 0 50%) 0 0/16px 16px;border-radius:6px}
+#modal .row{flex:0;justify-content:center}#modal p{color:#eee;margin:0;text-align:center;font-size:13px}
+.btn.on{background:var(--ac);border-color:var(--ac);color:#fff}
+#vsw{position:absolute;right:10px;top:10px;display:flex}#vsw[hidden],#need[hidden]{display:none}
+#vsw button{border-radius:0;background:var(--pn)}#vsw button:first-child{border-radius:8px 0 0 8px}#vsw button:last-child{border-radius:0 8px 8px 0}#vsw button.on{background:var(--ac)}
+#need{position:absolute;inset:0;margin:auto;width:min(360px,90%);height:fit-content;background:var(--pn);border:1px solid var(--bd);border-radius:12px;padding:16px;text-align:center;line-height:1.5}
+#reco{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;gap:6px}#reco[hidden]{display:none}
+#tools button{padding:5px 8px}#sumbadge{position:absolute;left:10px;bottom:10px;background:var(--pn);border:2px solid #ffd60a;border-radius:10px;padding:8px 12px;font-size:14px}#sumbadge[hidden]{display:none}.sumbox{max-height:150px;overflow:auto;position:relative;margin:6px 0}
+#ly,#tly{max-height:210px;overflow:auto;position:relative}#tly{max-height:150px}
+.ly{padding:4px 6px;margin-bottom:3px}.ly .d{flex:none;color:var(--mu);font-size:11px;cursor:default}
+summary{cursor:pointer;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);margin-bottom:6px}
+#sec-lc:has(#lc:empty){display:none}
+#login{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px}#login[hidden]{display:none}
+#login form{background:var(--pn);border:1px solid var(--bd);border-radius:14px;padding:22px;width:min(340px,100%);display:flex;flex-direction:column;gap:10px}
+#login h1{margin:0 0 4px;font-size:18px}#login input{font:inherit;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}#lerr{color:#d92d20;font-size:13px;min-height:18px}
+#ubar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}#ubar[hidden]{display:none}#ubar select{font:inherit;max-width:150px;padding:4px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}#sync{color:var(--mu);font-size:12px}
+body.na .cap,body.na [data-a=del]{display:none!important}
+body.ro .edit{pointer-events:none;opacity:.35}
+body.ro #hint::before{content:'👁 Lecture seule — ';font-weight:700}
+@media(min-width:721px){#sec-tools{position:sticky;top:0;z-index:3;background:var(--pn);padding:6px 0 8px;border-bottom:1px solid var(--bd)}}
+@media(max-width:720px){body{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{max-height:42vh;border-right:0;border-bottom:1px solid var(--bd)}}
+</style></head><body>
+<aside>
+  <h1>🗺️ GTA Map – Éditeur</h1>
+  <div id="ubar" hidden>👤 <b id="uname"></b> <span id="sync"></span><select id="who" hidden title="Voir la carte de…"></select><button id="logout">Déconnexion</button></div>
+  <section><h2>Carte</h2>
+    <div class="row"><label class="btn on" data-pick="sat">🛰️ Satellite<input id="fd" type="file" webkitdirectory hidden></label><label class="btn on" data-pick="road">🛣️ Route<input id="fdr" type="file" webkitdirectory hidden></label><label class="btn cap">Carte (image)<input id="fb" type="file" accept="image/*" hidden></label>
+    <label class="btn cap">+ Capture détaillée<input id="fo" type="file" accept="image/*" multiple hidden></label></div>
+    <p class="small" id="persist-note">Tu peux aussi glisser-déposer des images sur la carte.</p></section>
+  <section id="sec-tools"><h2>Outils</h2>
+    <div class="row" id="tools">
+      <button data-t="pan">✋ Naviguer</button><button data-t="layer" class="cap">🖼️ Calque</button><button data-t="align" class="cap">🎯 Caler</button>
+      <button data-t="crop" class="cap">✂️ Rogner</button><button data-t="mask" class="cap">🖊️ Détourer</button>
+      <button data-t="line" class="edit">📏 Ligne</button><button data-t="point" class="edit">📍 Point</button><button data-t="erase" class="edit">🧽 Gomme</button><button data-t="sum" class="edit">➕ Additionner</button></div></section>
+  <section id="sec-lc"><div id="lc"></div></section>
+  <section><h2>Style</h2>
+    <div class="row" style="align-items:center"><input id="col" type="color" value="#ff3b30"><input id="lw" type="range" min="1" max="100" value="6"></div>
+    <input id="lbl" type="text" placeholder="Étiquette du prochain point" style="margin-top:6px"></section>
+  <section><h2>Actions</h2>
+    <div class="row"><button id="undo" class="edit">↩ Annuler</button><button id="fin" class="edit">✔ Finir la ligne</button></div>
+    <div class="row" style="margin-top:6px"><button id="e1">PNG tracés seuls</button><button id="e2">PNG carte + tracés</button><button id="e3">PNG vue actuelle</button></div>
+    <div class="row" style="margin-top:6px"><button id="clr" class="edit">Effacer les tracés</button></div>
+    <div class="row" style="margin-top:6px"><button id="psave">💾 Sauvegarder le projet</button><label class="btn edit">📂 Charger un projet<input id="pload" type="file" accept=".json" hidden></label></div>
+    <p class="small">Sauvegarde ton projet (calques, tracés) dans un fichier régulièrement : la mémoire du navigateur peut se réinitialiser, surtout dans cet aperçu.</p></section>
+  <section><h2>Calques de tracés</h2><div id="tly"></div><button id="tadd" class="btn edit" style="width:100%">+ Nouveau calque de tracés</button>
+    <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="showd" checked> Afficher les distances sur la carte</label>
+    <div class="row" style="margin-top:6px;align-items:center"><span class="small" id="scl" style="flex:1 1 100%"></span><button id="scal" class="edit" title="Trace une ligne dont tu connais la vraie distance, puis clique ici">📐 Étalonner l'échelle</button></div></section>
+  <section><details id="dly" open><summary>Calques et captures (<span id="lcount">0</span>)</summary><div id="ly"></div><div class="row" style="margin-top:4px"><button id="lall">👁 Tout afficher</button><button id="lnone">Tout masquer</button></div></details></section>
+</aside>
+<main><canvas id="cv"></canvas><div id="hint"></div><div id="reco" hidden></div><div id="sumbadge" hidden></div><div id="need" hidden><b>Choisis un dossier de tuiles</b><br><span class="small">Les dossiers extraits de tes archives (fichiers 7_12_34.jpg…). Rien n'est envoyé sur internet.</span><br><br><span class="row"><label class="btn on" data-pick="sat">🛰️ Satellite<input id="fd2" type="file" webkitdirectory hidden></label><label class="btn on" data-pick="road">🛣️ Route<input id="fd3" type="file" webkitdirectory hidden></label></span></div><div id="vsw" hidden><button data-v="sat">🛰️ Satellite</button><button data-v="road">🛣️ Route</button></div>
+  <div id="zoom"><button id="zo">−</button><button id="zf">Ajuster</button><button id="zi">+</button></div></main>
+<div id="login" hidden><form id="lform"><h1>🗺️ GTA Map</h1><span class="small">Connecte-toi avec l'identifiant et le mot de passe qu'on t'a donnés.</span><input id="lid" placeholder="Identifiant" autocomplete="username" autocapitalize="none" required><input id="lpw" type="password" placeholder="Mot de passe" autocomplete="current-password" required><div id="lerr"></div><button class="btn on" id="lgo" type="submit">Se connecter</button></form></div>
+<div id="modal" hidden><img id="eimg" alt="Export"><p>Clic droit / appui long sur l'image → « Enregistrer l'image »</p>
+  <div class="row"><a class="btn" id="edl" download="gta-map.png" style="color:#fff">Télécharger</a><button id="mc">Fermer</button></div></div>
+<script>
+const $=s=>document.querySelector(s),cv=$('#cv'),ctx=cv.getContext('2d');
+let S={layers:[],marks:[],tlayers:[]},V={x:0,y:0,z:1},tool='pan',sel=null,tsel=null,cur=null,hover=null,dn=null,lw=6,tm;
+/* ===== Comptes en ligne (Supabase) : laisse url/key vides pour le mode local (tracés gardés dans le navigateur) ===== */
+const CLOUD={url:'https://qkebijaufequzylqnkwd.supabase.co',key:'sb_publishable_LNyJW-1HLTgbGm10fnyFxw_dgwVUkFA',domain:'gta-map.app'};
+let CLOUD_ON=!!(CLOUD.url&&CLOUD.key),RO=false,ME=null,CANCAP=true,unsaved=false;
+const uid=()=>Math.random().toString(36).slice(2,9),esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function ensureTL(){if(!S.tlayers.length)S.tlayers.push({id:uid(),name:'Tracés 1',vis:true});if(!tsel||!S.tlayers.find(t=>t.id===tsel))tsel=S.tlayers[0].id}
+const w2=(x,y)=>[(x-V.x)/V.z,(y-V.y)/V.z],selL=()=>S.layers.find(l=>l.id===sel);
+const mk=src=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src});
+/* stockage local (IndexedDB) */
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('gtamap',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('s'))d.createObjectStore('s');if(!d.objectStoreNames.contains('h'))d.createObjectStore('h')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+/* dossiers mémorisés (Chrome/Edge) : on garde une référence au dossier choisi, pour ne redemander qu'un clic la fois d'après */
+const PENDING={sat:null,road:null};
+const NOPICK=!window.showDirectoryPicker||self!==top; /* iframe/aperçu ou navigateur sans API : on passe par le champ dossier classique */
+const NOPERSIST=NOPICK||/OPR\/|Opera/.test(navigator.userAgent); /* Opera refuse de réautoriser un dossier mémorisé */
+async function saveHandle(slot,handle){try{const d=await idb();d.transaction('h','readwrite').objectStore('h').put(handle,slot)}catch(e){}}
+async function getHandle(slot){try{const d=await idb();return await new Promise(a=>{const q=d.transaction('h').objectStore('h').get(slot);q.onsuccess=()=>a(q.result||null);q.onerror=()=>a(null)})}catch(e){return null}}
+function dirSource(handle){return{get:async n=>{const fh=await handle.getFileHandle(n);return createImageBitmap(await fh.getFile())}}}
+async function scanDir(handle){let mz=-1,ext=null,n=0;for await(const[name]of handle.entries()){const m=/^(\d+)_\d+_\d+\.(jpg|jpeg|png|webp)$/i.exec(name);if(m){mz=Math.max(mz,+m[1]);ext=m[2];n++}}return{mz,ext,n}}
+async function setupHandle(slot,handle){let r,h=handle;
+ try{r=await scanDir(h);
+  if(r.mz<0){for await(const[name,ent]of handle.entries()){if(ent.kind!=='directory')continue;const r2=await scanDir(ent);if(r2.mz>=0){r=r2;h=ent;break}
+    for await(const[n2,e2]of ent.entries()){if(e2.kind!=='directory')continue;const r3=await scanDir(e2);if(r3.mz>=0){r=r3;h=e2;break}}if(r.mz>=0)break}}}
+ catch(e){alert('Impossible de lire ce dossier : '+(e&&e.message||e));return false}
+ if(r.mz<0){alert('Aucune tuile trouvée (fichiers du type 7_12_34.jpg) dans ce dossier.');return false}
+ try{await h.getFileHandle('0_0_0.'+r.ext)}catch(e){alert('Le dossier contient des tuiles mais pas 0_0_0.'+r.ext+' : choisis le dossier complet.');return false}
+ useTiles(slot,dirSource(h),r.ext,r.mz);flash('✅ '+(slot==='sat'?'Satellite':'Route')+' chargé : '+r.n+' tuiles, zoom max '+r.mz+'.',5000);return true}
+async function pickDir(slot){const fb=()=>$(slot==='sat'?'#fd':'#fdr').click();
+ if(NOPICK)return fb();
+ try{const handle=await window.showDirectoryPicker({id:'gta-'+slot,mode:'read'});if(await setupHandle(slot,handle)){PENDING[slot]=null;await saveHandle(slot,handle);ui()}}
+ catch(e){if(e&&e.name==='AbortError')return;fb()}}
+async function restoreHandles(){if(NOPERSIST||CLOUD_ON)return;
+ for(const slot of['sat','road']){if(SETS[slot].T)continue;const h=await getHandle(slot);if(!h)continue;
+  try{if(await h.queryPermission({mode:'read'})==='granted')await setupHandle(slot,h);else{PENDING[slot]=h}}catch(e){}}
+ ui()}
+(function(){const a=document.body;['dragover','drop'].forEach(ev=>addEventListener(ev,e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()}));
+ addEventListener('drop',async e=>{const it=[...(e.dataTransfer&&e.dataTransfer.items||[])].filter(i=>i.kind==='file');if(!it.length||!it[0].getAsFileSystemHandle)return;
+  let h;try{h=await it[0].getAsFileSystemHandle()}catch(_){return}
+  if(!h||h.kind!=='directory')return;
+  const slot=/road|route|rout/i.test(h.name)?'road':(/sat/i.test(h.name)?'sat':(!SETS.sat.T?'sat':'road'));
+  if(await setupHandle(slot,h)){PENDING[slot]=null;await saveHandle(slot,h);ui()}})})();
+document.querySelectorAll('[data-pick]').forEach(lb=>lb.addEventListener('click',e=>{if(!NOPICK){e.preventDefault();pickDir(lb.dataset.pick)}}));
+$('#reco').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.p){pickDir(b.dataset.p);return}
+ const slot=b.dataset.r;if(!slot)return;const h=PENDING[slot];if(!h)return;
+ let ok=false;try{ok=(await h.requestPermission({mode:'read'}))==='granted'}catch(err){}
+ if(ok){try{PENDING[slot]=null;await setupHandle(slot,h)}catch(err){alert('Impossible de rouvrir le dossier : '+(err&&err.message||err))}ui();return}
+ /* refus du navigateur : on enchaîne directement sur le choix du dossier */
+ flash('Le navigateur ne permet pas de rouvrir le dossier mémorisé : choisis-le à nouveau.',6000);pickDir(slot);ui()};
+$('#persist-note').textContent=NOPERSIST?"Ton navigateur ne permet pas de mémoriser le dossier : à chaque visite, choisis-le ou fais-le glisser sur la carte (tes tracés, eux, sont bien gardés).":"Le dossier choisi est mémorisé : la prochaine fois, un seul clic suffira pour le réautoriser.";
+async function save(){try{const d=await idb();d.transaction('s','readwrite').objectStore('s').put({layers:S.layers.map(({img,mips,...l})=>l),marks:S.marks,tlayers:S.tlayers,tsel,lw,color:$('#col').value,vu,showDist,userMpp},'state')}catch(e){}}
+const dirty=()=>{if(RO)return;unsaved=true;clearTimeout(tm);tm=setTimeout(()=>CLOUD_ON?saveCloud():save(),CLOUD_ON?900:400)};
+async function load(){try{const d=await idb(),r=await new Promise((a,b)=>{const q=d.transaction('s').objectStore('s').get('state');q.onsuccess=()=>a(q.result);q.onerror=b});
+ if(r){S.layers=r.layers;S.marks=r.marks;S.tlayers=r.tlayers||[];tsel=r.tsel||null;lw=r.lw||6;vu=r.vu||'sat';showDist=r.showDist!==false;userMpp=r.userMpp||null;$('#lw').value=lw;$('#col').value=r.color||'#ff3b30';for(const l of S.layers)l.img=l.tiles?{width:WS,height:WS}:await mk(l.src)}}catch(e){}
+ ensureTL();S.marks.forEach(m=>{if(!m.ly)m.ly=S.tlayers[0].id});
+ S.layers.forEach(l=>{if(l.img&&!l.tiles)buildMips(l)});ui();fit();setTool('pan');await restoreHandles();probe()}
+/* dessin */
+const cropR=l=>{const q=l.crop;return q?{x0:q[0],y0:q[1],x1:q[2],y1:q[3]}:{x0:0,y0:0,x1:l.img.width,y1:l.img.height}};
+function clipL(c,l){const r=cropR(l),W=l.img.width,H=l.img.height;
+ if(r.x0>0||r.y0>0||r.x1<W||r.y1<H){c.beginPath();c.rect(r.x0,r.y0,r.x1-r.x0,r.y1-r.y0);c.clip()}
+ if(l.mask&&l.mask.length>2){c.beginPath();l.mask.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();c.clip()}}
+function paintLayers(c){const live=c===ctx;c.imageSmoothingQuality=live?'medium':'high';const vw=cv.clientWidth,vh=cv.clientHeight;
+ for(const l of S.layers)if(l.vis&&l.img){const ga=(live&&tool==='align'&&al&&al.step%2===1&&l.id===al.id)?.15:l.op;c.globalAlpha=ga;if(l.tiles){paintTiles(c,live);continue}c.save();c.translate(l.x,l.y);c.rotate(l.r||0);c.scale(l.s,l.s);
+  const W=l.img.width,H=l.img.height;
+  const drw=()=>{
+  if(live&&l.mips){const k=Math.max(0,Math.min(l.mips.length-1,Math.floor(Math.log2(1/(l.s*V.z))+1e-6))),cs=[[0,0],[vw,0],[0,vh],[vw,vh]].map(q=>toLocal(l,w2(q[0],q[1]))),xs=cs.map(q=>q[0]),ys=cs.map(q=>q[1]),
+   x0=Math.max(0,Math.floor(Math.min(...xs))-1),x1=Math.min(W,Math.ceil(Math.max(...xs))+1),y0=Math.max(0,Math.floor(Math.min(...ys))-1),y1=Math.min(H,Math.ceil(Math.max(...ys))+1);
+   if(x1>x0&&y1>y0){const m=l.mips[k],fx=m.width/W,fy=m.height/H;c.drawImage(m,x0*fx,y0*fy,(x1-x0)*fx,(y1-y0)*fy,x0,y0,x1-x0,y1-y0)}}
+  else c.drawImage(l.img,0,0);
+  };
+  if(live&&(tool==='crop'||tool==='mask')&&l.id===sel&&!l.base){c.globalAlpha=ga*.3;drw();c.globalAlpha=ga}
+  clipL(c,l);drw();
+  c.restore()}c.globalAlpha=1}
+function dm(c,m){if(m.t==='l'){if(!m.pts.length)return;c.lineJoin=c.lineCap='round';c.strokeStyle=m.color;c.lineWidth=m.w;c.beginPath();
+  if(m.pts.length===1){c.fillStyle=m.color;c.arc(m.pts[0][0],m.pts[0][1],m.w/2,0,7);c.fill();return}
+  m.pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke()}
+ else{const r=m.r;c.beginPath();c.arc(m.x,m.y,r,0,7);c.fillStyle=m.color;c.fill();c.lineWidth=r*.3;c.strokeStyle='#fff';c.stroke();
+  if(m.label){c.font=`600 ${r*1.8}px system-ui,sans-serif`;c.textBaseline='middle';c.lineJoin='round';c.lineWidth=r*.5;c.strokeStyle='#000';c.strokeText(m.label,m.x+r*1.5,m.y);c.fillStyle='#fff';c.fillText(m.label,m.x+r*1.5,m.y)}}}
+function paintMarks(c,ui){const vl=new Set(S.tlayers.filter(t=>t.vis).map(t=>t.id));S.marks.forEach(m=>{if(vl.has(m.ly))dm(c,m)});if(ui&&cur){dm(c,cur);if(hover&&cur.pts.length){const l=cur.pts.at(-1);c.globalAlpha=.5;c.strokeStyle=cur.color;c.lineWidth=cur.w;c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(hover[0],hover[1]);c.stroke();c.globalAlpha=1}}}
+/* distances : 1 unité de jeu ≈ 1 m ; échelle du dépôt GTA-V-World-Map ≈ 1,6096 px/m au zoom 7 */
+let showDist=true,userMpp=null;const sumSel=new Set();
+function sumArr(){const vl=new Set(S.tlayers.filter(t=>t.vis).map(t=>t.id));for(const m of[...sumSel])if(!S.marks.includes(m))sumSel.delete(m);return[...sumSel].filter(m=>vl.has(m.ly))}
+function hitLine(p){const tol=12/V.z,vl=new Set(S.tlayers.filter(t=>t.vis).map(t=>t.id));let best=null,bd=1e18;
+ for(let i=S.marks.length-1;i>=0;i--){const m=S.marks[i];if(m.t!=='l'||!vl.has(m.ly))continue;let d=1e9;
+  if(m.pts.length===1)d=Math.hypot(p[0]-m.pts[0][0],p[1]-m.pts[0][1]);else for(let j=1;j<m.pts.length;j++)d=Math.min(d,dist(p,m.pts[j-1],m.pts[j]));
+  d-=m.w/2;if(d<tol&&d<bd){bd=d;best=m}}return best}
+function sumHalo(c){if(tool!=='sum')return;c.save();c.lineJoin=c.lineCap='round';c.strokeStyle=c.fillStyle='#ffd60a';c.globalAlpha=.9;
+ sumArr().forEach((m,i)=>{const w=m.w+12/V.z;c.lineWidth=w;c.beginPath();if(m.pts.length===1){c.arc(m.pts[0][0],m.pts[0][1],w/2,0,7);c.fill()}else{m.pts.forEach((q,k)=>k?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.stroke()}});
+ c.restore();sumItems().forEach((it,i)=>it.marks.forEach(m=>{if(m.pts.length>1){const q=pathMid(m.pts);pill(c,q[0],q[1]+16/V.z,'#'+(i+1),1/V.z)}}))}
+function updSumBadge(){const b=$('#sumbadge');b.hidden=tool!=='sum';if(b.hidden)return;const a=sumArr();b.innerHTML='Σ '+a.length+' ligne'+(a.length>1?'s':'')+' · <b>'+fmtD(a.reduce((t,m)=>t+lineLen(m.pts),0))+'</b>'}
+function lineLen(pts){let d=0;for(let i=1;i<pts.length;i++)d+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return d}
+function pointAt(pts,dd){let d=0;for(let i=1;i<pts.length;i++){const sg=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(d+sg>=dd||i===pts.length-1){const t=sg?Math.min(1,Math.max(0,(dd-d)/sg)):0;return[pts[i-1][0]+(pts[i][0]-pts[i-1][0])*t,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t]}d+=sg}return pts[0]}
+function pathMid(pts){return pointAt(pts,lineLen(pts)/2)}
+function groupLabel(mem){const tot=mem.reduce((a,m)=>a+lineLen(m.pts),0),half=tot/2;let acc=0;for(const m of mem){const L=lineLen(m.pts);if(acc+L>=half||m===mem[mem.length-1])return{pos:pointAt(m.pts,Math.max(0,half-acc)),tot};acc+=L}}
+function sumItems(){const items=[],byG=new Map();for(const m of sumArr()){if(m.g){let it=byG.get(m.g);if(!it){it={g:m.g,marks:[]};byG.set(m.g,it);items.push(it)}it.marks.push(m)}else items.push({g:null,marks:[m]})}return items}
+function mpp(){if(userMpp)return userMpp;const b=S.layers[0],base=1/1.6096;return b&&!b.tiles&&b.img?base*WS/b.img.width:base}
+function fmtD(px){const m=px*mpp(),r=Math.round(m);return r<1000?r+' m':(m/1000).toFixed(m<10000?2:1).replace('.',',')+' km'}
+function pill(c,x,y,t,inv,edge){c.save();c.font=`600 ${12*inv}px system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';const w=c.measureText(t).width+12*inv,h=18*inv;c.fillStyle='rgba(15,17,20,.88)';c.beginPath();if(c.roundRect)c.roundRect(x-w/2,y-h/2,w,h,6*inv);else c.rect(x-w/2,y-h/2,w,h);c.fill();if(edge){c.lineWidth=2*inv;c.strokeStyle=edge;c.stroke()}c.fillStyle='#fff';c.fillText(t,x,y+.5*inv);c.restore()}
+function drawDists(c,inv,live){
+ if(showDist){const vl=new Set(S.tlayers.filter(t=>t.vis).map(t=>t.id)),done=new Set();for(const m of S.marks){if(m.t!=='l'||m.pts.length<2||!vl.has(m.ly))continue;
+  if(m.g){if(done.has(m.g))continue;done.add(m.g);const g=groupLabel(S.marks.filter(x=>x.g===m.g&&x.t==='l'&&x.pts.length>1&&vl.has(x.ly)));pill(c,g.pos[0],g.pos[1]-16*inv,fmtD(g.tot),inv,'#ffd60a');continue}
+  const q=pathMid(m.pts);pill(c,q[0],q[1]-16*inv,fmtD(lineLen(m.pts)),inv)}}
+ if(live&&cur&&cur.pts.length&&hover)pill(c,hover[0]+44*inv,hover[1]-18*inv,fmtD(lineLen(cur.pts.concat([hover]))),inv)}
+let raf=0;function render(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;doRender()})}
+function doRender(){const dpr=Math.min(devicePixelRatio||1,2),w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.setTransform(V.z*dpr,0,0,V.z*dpr,V.x*dpr,V.y*dpr);
+ paintLayers(ctx);sumHalo(ctx);paintMarks(ctx,true);drawDists(ctx,1/V.z,true);updSumBadge();const l=selL();
+ if(tool==='align'&&al&&l){const k=14/V.z;ctx.lineWidth=2.5/V.z;ctx.font=`bold ${16/V.z}px sans-serif`;const dr=(p,col,n)=>{ctx.strokeStyle=col;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(p[0]-k,p[1]);ctx.lineTo(p[0]+k,p[1]);ctx.moveTo(p[0],p[1]-k);ctx.lineTo(p[0],p[1]+k);ctx.stroke();ctx.fillText(n,p[0]+k*.6,p[1]-k*.6)};al.u.forEach((u,i)=>dr(fromLocal(l,u),'#ff9500','A'+(i+1)));al.t.forEach((t,i)=>dr(t,'#22c55e','B'+(i+1)))}
+ if(tool==='layer'&&l&&!l.base&&l.img){ctx.strokeStyle='#0af';ctx.lineWidth=2/V.z;ctx.setLineDash([8/V.z,6/V.z]);{const q=corners(l);ctx.beginPath();ctx.moveTo(q[0][0],q[0][1]);ctx.lineTo(q[1][0],q[1][1]);ctx.lineTo(q[3][0],q[3][1]);ctx.lineTo(q[2][0],q[2][1]);ctx.closePath();ctx.stroke()}ctx.setLineDash([]);ctx.fillStyle='#0af';const hs=7/V.z;corners(l).forEach(c=>ctx.fillRect(c[0]-hs,c[1]-hs,hs*2,hs*2))}
+ if(tool==='crop'&&l&&!l.base&&l.img){const r=cropR(l),q=[[r.x0,r.y0],[r.x1,r.y0],[r.x1,r.y1],[r.x0,r.y1]].map(u=>fromLocal(l,u));
+  ctx.strokeStyle='#ff9500';ctx.lineWidth=2/V.z;ctx.setLineDash([8/V.z,6/V.z]);ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#ff9500';const hs=7/V.z;cropHandles(l).forEach(h=>ctx.fillRect(h[0]-hs,h[1]-hs,hs*2,hs*2))}
+ if(tool==='mask'&&mp&&l&&!l.base){const pw=mp.map(u=>fromLocal(l,u));ctx.strokeStyle='#22c55e';ctx.lineWidth=2.5/V.z;ctx.beginPath();pw.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));if(hover&&pw.length)ctx.lineTo(hover[0],hover[1]);ctx.stroke();ctx.fillStyle='#22c55e';const hs=5/V.z;pw.forEach(p=>ctx.fillRect(p[0]-hs,p[1]-hs,hs*2,hs*2))}}
+function fit(){const b=S.layers[0];if(b&&b.img){const w=cv.clientWidth,h=cv.clientHeight;V.z=Math.min(w/b.img.width,h/b.img.height)*.95;V.x=(w-b.img.width*V.z)/2;V.y=(h-b.img.height*V.z)/2}render()}
+function buildMips(l){l.mips=[l.img];let k=0;const step=()=>{const q=l.mips[k];if(!S.layers.includes(l)||Math.max(q.width,q.height)<=512)return;const w=Math.ceil(q.width/2),h=Math.ceil(q.height/2),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(q,0,0,w,h);l.mips.push(c);k++;render();setTimeout(step,30)};setTimeout(step,30)}
+/* tuiles (style Google Maps) : z_x_y, 256 px — deux vues (satellite / route) qui partagent les mêmes tracés */
+const WS=32768,TS=256,MZ=7;let EX=null,busy=false,tick=0,act=0,vu='sat';
+const SETS={sat:{T:null,tc:new Map(),tq:[],mz:7,ext:'jpg'},road:{T:null,tc:new Map(),tq:[],mz:7,ext:'jpg'}},A=()=>SETS[vu];
+function tileReq(Q,z,x,y){const k=z+'_'+x+'_'+y;let e=Q.tc.get(k);if(!e){e={k,Q,b:null,st:0,p:null,t:0};Q.tc.set(k,e);Q.tq.push(e)}e.t=z<=3?1e12:tick;return e}
+const FAIL={sat:0,road:0},OKT={sat:0,road:0};let flashT=0;
+function flash(m,ms){const h=$('#hint');h.textContent=m;h.style.outline='2px solid #ea580c';clearTimeout(flashT);flashT=setTimeout(()=>{h.style.outline='';setHint()},ms||9000)}
+function tload(e){if(e.p)return e.p;act++;return e.p=(async()=>{const sl=e.Q===SETS.sat?'sat':'road';try{e.b=await e.Q.T.get(e.k+'.'+e.Q.ext);e.st=1;OKT[sl]++}catch(_){e.st=2;FAIL[sl]++;if(FAIL[sl]===6&&!OKT[sl])flash('⚠️ Les tuiles '+(sl==='sat'?'Satellite':'Route')+' ne se lisent pas (le navigateur bloque le dossier). Clique sur « 📂 Choisir à nouveau » ou dépose le dossier directement sur la carte.',15000)}act--;render();pump()})()}
+function pump(){const Q=A();while(act<8&&Q.tq.length){const e=Q.tq.pop();if(e.p||e.st)continue;if(!busy&&e.t<tick-2){Q.tc.delete(e.k);continue}tload(e)}}
+function trim(Q){for(const e of[...Q.tc.values()])if(e.t<1e12){if(e.b&&e.b.close)e.b.close();Q.tc.delete(e.k)}Q.tq=Q.tq.filter(e=>e.t>=1e12)}
+function evict(){const Q=A();if(busy||Q.tc.size<500)return;const a=[...Q.tc.values()].filter(e=>e.st&&e.t<tick-2).sort((p,q)=>p.t-q.t);for(const e of a.slice(0,Q.tc.size-350)){if(e.b&&e.b.close)e.b.close();Q.tc.delete(e.k)}}
+function paintTiles(c,live){const Q=A();if(!Q.T)return;let x0,y0,x1,y1,z,eps;
+ if(live){tick++;const a=w2(0,0),d=w2(cv.clientWidth,cv.clientHeight);x0=a[0];y0=a[1];x1=d[0];y1=d[1];z=Math.floor(MZ+Math.log2(V.z)+.001);eps=.6/V.z}
+ else{if(!EX)return;({x0,y0,x1,y1,z}=EX);eps=.6/EX.k}
+ z=Math.max(0,Math.min(Q.mz,z));c.imageSmoothingEnabled=true;const tw=TS*2**(MZ-z),n=2**z;
+ for(let ty=Math.max(0,Math.floor(y0/tw));ty<=Math.min(n-1,Math.floor(y1/tw));ty++)for(let tx=Math.max(0,Math.floor(x0/tw));tx<=Math.min(n-1,Math.floor(x1/tw));tx++){
+  const e=live?tileReq(Q,z,tx,ty):Q.tc.get(z+'_'+tx+'_'+ty);
+  if(e&&e.st===1&&e.b)c.drawImage(e.b,tx*tw,ty*tw,tw+eps,tw+eps);
+  else if(live)for(let k=1;k<=z;k++){const a=Q.tc.get((z-k)+'_'+(tx>>k)+'_'+(ty>>k));if(a&&a.st===1&&a.b){const sz=TS/2**k;c.drawImage(a.b,(tx&((1<<k)-1))*sz,(ty&((1<<k)-1))*sz,sz,sz,tx*tw,ty*tw,tw+eps,tw+eps);break}}}
+ if(live){pump();evict()}}
+async function ensure(z,r){const Q=A(),tw=TS*2**(MZ-z),n=2**z,L=[];for(let ty=Math.max(0,Math.floor(r.y0/tw));ty<=Math.min(n-1,Math.floor(r.y1/tw));ty++)for(let tx=Math.max(0,Math.floor(r.x0/tw));tx<=Math.min(n-1,Math.floor(r.x1/tw));tx++)L.push(tileReq(Q,z,tx,ty));
+ let i=0;await Promise.all(Array.from({length:8},async()=>{while(i<L.length){const e=L[i++];if(e.st===0)await tload(e)}}))}
+function useTiles(slot,src,ext,mz){const Q=SETS[slot];FAIL[slot]=0;OKT[slot]=0;Q.T=src;Q.ext=ext;Q.mz=mz;Q.tc.clear();Q.tq=[];vu=slot;for(let z=0;z<=Math.min(3,mz);z++)for(let x=0;x<2**z;x++)for(let y=0;y<2**z;y++)tileReq(Q,z,x,y);
+ if(!(S.layers[0]&&S.layers[0].tiles)){S.layers=[{id:uid(),name:'Carte GTA (tuiles)',x:0,y:0,s:1,op:1,vis:true,base:true,tiles:true,img:{width:WS,height:WS}},...S.layers.filter(x=>!x.base)];lw=Math.max(3,Math.round(WS/600));$('#lw').value=lw;fit()}
+ for(const k in SETS)if(SETS[k]!==Q)trim(SETS[k]);
+ pump();ui();setHint();render();dirty()}
+function setView(v){if(!SETS[v].T){$(v==='sat'?'#fd':'#fdr').click();return}vu=v;for(const k in SETS)if(k!==v)trim(SETS[k]);pump();ui();setHint();render();dirty()}
+function toggleView(){if(S.layers[0]&&S.layers[0].tiles)setView(vu==='sat'?'road':'sat')}
+function pick(slot,e){const files=new Map();let mz=-1,ext=null;for(const f of e.target.files){files.set(f.name,f);const m=/^(\d+)_\d+_\d+\.(jpg|jpeg|png|webp)$/i.exec(f.name);if(m){mz=Math.max(mz,+m[1]);ext=m[2]}}e.target.value='';
+ if(mz<0||!files.has('0_0_0.'+ext)){alert('Aucune tuile trouvée (fichiers du type 7_12_34.jpg) : choisis le bon dossier.');return}
+ useTiles(slot,{get:n=>files.has(n)?createImageBitmap(files.get(n)):Promise.reject()},ext,mz);flash('✅ '+(slot==='sat'?'Satellite':'Route')+' chargé : '+files.size+' fichiers, zoom max '+mz+'.',5000)}
+$('#fd').onchange=e=>pick('sat',e);$('#fd2').onchange=e=>pick('sat',e);$('#fdr').onchange=e=>pick('road',e);$('#fd3').onchange=e=>pick('road',e);
+$('#vsw').onclick=e=>{if(e.target.dataset.v)setView(e.target.dataset.v)};
+async function probe(){if(!(!S.layers.length||S.layers[0].tiles))return;
+ for(const[slot,bases]of[['sat',['Satellite/','satellite/','']],['road',['Roadmap/','Road/','road/','Route/']]]){if(SETS[slot].T)continue;
+  for(const b of bases){const s={get:n=>new Promise((a,r)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>a(i);i.onerror=r;i.src=b+n})};try{await s.get('0_0_0.jpg');useTiles(slot,s,'jpg',7);break}catch(e){}}}
+ if(SETS.sat.T||SETS.road.T)$('#persist-note').textContent='Tuiles chargées automatiquement par le site. Carte : Zslash / lifeinsanandreas.com.';
+ if(SETS.sat.T)setView('sat')}
+function marksBox(){let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;const add=(x,y,px,py)=>{x0=Math.min(x0,x-px);x1=Math.max(x1,x+px);y0=Math.min(y0,y-py);y1=Math.max(y1,y+py)},vl=new Set(S.tlayers.filter(t=>t.vis).map(t=>t.id));
+ for(const m of S.marks){if(!vl.has(m.ly))continue;if(m.t==='l')m.pts.forEach(q=>add(q[0],q[1],m.w,m.w));else add(m.x,m.y,m.r*(1.6+(m.label?m.label.length:0)),m.r*1.6)}
+ if(x1<x0)return null;const g=lw*3;return{x0:x0-g,y0:y0-g,x1:x1+g,y1:y1+g}}
+/* fichiers */
+async function addFile(f,base){const src=await new Promise((a,b)=>{const r=new FileReader();r.onload=()=>a(r.result);r.onerror=b;r.readAsDataURL(f)}),img=await mk(src);
+ if(base||!S.layers.length){S.layers=[{id:uid(),name:f.name,src,x:0,y:0,s:1,op:1,vis:true,base:true,img},...S.layers.filter(x=>!x.base)];lw=Math.max(3,Math.round(img.width/600));$('#lw').value=lw;ui();fit()}
+ else{const p=w2(cv.clientWidth/2,cv.clientHeight/2),s=Math.min(1,cv.clientWidth/V.z*.5/img.width),l={id:uid(),name:f.name,src,x:p[0]-img.width*s/2,y:p[1]-img.height*s/2,s,op:.6,vis:true,img};S.layers.push(l);sel=l.id;setTool('layer')}
+ S.layers.forEach(l=>{if(!l.mips&&!l.tiles)buildMips(l)});ui();render();dirty()}
+$('#fb').onchange=e=>{if(e.target.files[0])addFile(e.target.files[0],true);e.target.value=''};
+$('#fo').onchange=async e=>{for(const f of e.target.files)await addFile(f,false);e.target.value=''};
+cv.ondragover=e=>e.preventDefault();cv.ondrop=async e=>{e.preventDefault();if(RO||!CANCAP)return;for(const f of e.dataTransfer.files)if(f.type.startsWith('image/'))await addFile(f,!S.layers.length)};
+let al=null;const ahf=()=>{const k=(al.step>>1)+1;return'Repère '+k+'/4 – '+(al.step%2===0?'clique un point précis sur la CAPTURE (loin des précédents).':'clique le MÊME endroit sur la CARTE DE BASE (capture en filigrane, tu peux zoomer / te déplacer).')};
+const rot=(v,r)=>[v[0]*Math.cos(r)-v[1]*Math.sin(r),v[0]*Math.sin(r)+v[1]*Math.cos(r)];
+function fromLocal(l,u){const v=rot([u[0]*l.s,u[1]*l.s],l.r||0);return[l.x+v[0],l.y+v[1]]}
+function toLocal(l,p){const v=rot([p[0]-l.x,p[1]-l.y],-(l.r||0));return[v[0]/l.s,v[1]/l.s]}
+function corners(l){const r=cropR(l);return[[r.x0,r.y0],[r.x1,r.y0],[r.x0,r.y1],[r.x1,r.y1]].map(u=>fromLocal(l,u))}
+function cropHandles(l){const r=cropR(l),mx=(r.x0+r.x1)/2,my=(r.y0+r.y1)/2;return[[r.x0,r.y0],[mx,r.y0],[r.x1,r.y0],[r.x1,my],[r.x1,r.y1],[mx,r.y1],[r.x0,r.y1],[r.x0,my]].map(u=>fromLocal(l,u))}
+let mp=null;
+function finishMask(ok){const l=selL();if(ok&&mp&&mp.length>=3&&l){l.mask=mp;dirty()}mp=null;setTool('layer')}
+function syncLc(){const l=selL();if(!l||l.base||!$('#op'))return;$('#opv').textContent=Math.round(l.op*100)+' %';$('#szv').textContent=(l.s*100).toFixed(1)+' %';$('#sz').value=Math.log10(l.s)}
+function scaleL(l,ns){const r=cropR(l),cx=(r.x0+r.x1)/2,cy=(r.y0+r.y1)/2,c=fromLocal(l,[cx,cy]);l.s=ns;const v=rot([cx*ns,cy*ns],l.r||0);l.x=c[0]-v[0];l.y=c[1]-v[1];syncLc();render();dirty()}
+function applyFit(l){const n=al.t.length,U=al.u,T=al.t,mean=A=>[A.slice(0,n).reduce((a,q)=>a+q[0],0)/n,A.slice(0,n).reduce((a,q)=>a+q[1],0)/n],cu=mean(U),ct=mean(T);let m;
+ if(n<2)m=al.nr?[l.s,0]:[l.s*Math.cos(l.r||0),l.s*Math.sin(l.r||0)];
+ else{let a=0,b=0,d=0;for(let i=0;i<n;i++){const ux=U[i][0]-cu[0],uy=U[i][1]-cu[1],tx=T[i][0]-ct[0],ty=T[i][1]-ct[1];a+=ux*tx+uy*ty;b+=ux*ty-uy*tx;d+=ux*ux+uy*uy}
+  if(d<1e-9)return;m=al.nr?[a/d,0]:[a/d,b/d]}
+ l.s=Math.hypot(m[0],m[1]);l.r=Math.atan2(m[1],m[0]);l.x=ct[0]-(m[0]*cu[0]-m[1]*cu[1]);l.y=ct[1]-(m[1]*cu[0]+m[0]*cu[1]);
+ al.err=n>1?U.slice(0,n).reduce((a,u,i)=>{const w=fromLocal(l,u);return a+Math.hypot(w[0]-T[i][0],w[1]-T[i][1])},0)/n:null}
+/* interface */
+function uiT(){const box=$('#tly'),st=box.scrollTop;
+ box.innerHTML=S.tlayers.map(t=>{const tot=S.marks.reduce((a,m)=>a+(m.ly===t.id&&m.t==='l'?lineLen(m.pts):0),0);return `<div class="ly ${t.id===tsel?'sel':''}" data-id="${t.id}"><input type="checkbox" data-a="vis" ${t.vis?'checked':''}><span data-a="sel" title="Cliquer pour dessiner sur ce calque">${t.id===tsel?'✏️ ':''}${esc(t.name)}</span>${tot>0?`<span class="d" title="Distance totale estimée des lignes de ce calque">${fmtD(tot)}</span>`:''}<button data-a="ren">✎</button><button data-a="del">✕</button></div>`}).join('');box.scrollTop=st;
+ $('#scl').textContent='Échelle : 1 px de carte ≈ '+mpp().toFixed(2).replace('.',',')+' m (1 unité de jeu ≈ 1 m)';$('#showd').checked=showDist}
+function ui(){const pend=(PENDING.sat&&!SETS.sat.T)||(PENDING.road&&!SETS.road.T);$('#need').hidden=!(!(SETS.sat.T||SETS.road.T)&&!pend&&(!S.layers.length||S.layers[0].tiles));$('#vsw').hidden=!(S.layers[0]&&S.layers[0].tiles);document.querySelectorAll('#vsw button').forEach(b=>{b.classList.toggle('on',b.dataset.v===vu);b.style.opacity=SETS[b.dataset.v].T?1:.55});
+ const rb=[];if(PENDING.sat&&!SETS.sat.T)rb.push('<button data-r="sat" class="btn on">🔗 Reconnecter Satellite</button><button data-p="sat" class="btn">📂 Choisir à nouveau</button>');if(PENDING.road&&!SETS.road.T)rb.push('<button data-r="road" class="btn on">🔗 Reconnecter Route</button><button data-p="road" class="btn">📂 Choisir à nouveau</button>');$('#reco').innerHTML=rb.join('');$('#reco').hidden=!rb.length;
+ {const box=$('#ly'),st=box.scrollTop;box.innerHTML=S.layers.map(l=>`<div class="ly ${l.id===sel?'sel':''}" data-id="${l.id}"><input type="checkbox" data-a="vis" ${l.vis?'checked':''}><span data-a="sel">${l.base?'🗺️ ':''}${esc(l.name)}</span><button data-a="del">✕</button></div>`).join('')||'<p class="small">Aucune carte chargée.</p>';box.scrollTop=st;
+  const r=box.querySelector('.sel');if(r){const t=r.offsetTop;if(t<box.scrollTop)box.scrollTop=t;else if(t+r.offsetHeight>box.scrollTop+box.clientHeight)box.scrollTop=t+r.offsetHeight-box.clientHeight}}
+ $('#lcount').textContent=S.layers.filter(l=>!l.base).length;uiT();
+ const l=selL();if(tool==='align'&&al){const n=al.t.length;$('#lc').innerHTML=`<p class="small">Ajoute 3 ou 4 repères bien répartis (2 minimum). Le calage s'affine à chaque repère.</p><label class="small" style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input type="checkbox" data-a="nr" ${al.nr?'checked':''}> Ne pas tourner la capture (alignée avec la carte)</label>${al.err!=null?`<p class="small">Écart moyen : <b>${al.err.toFixed(1)} px</b> (plus c'est petit, mieux c'est)</p>`:''}<div class="row">${n>=1?`<button data-al="ok" class="on">Terminer avec ${n} repère${n>1?'s':''}</button>`:''}<button data-al="no">Annuler le calage</button></div>`;return}
+ if(tool==='sum'){const a=sumArr(),its=sumItems(),tot=a.reduce((t,m)=>t+lineLen(m.pts),0);
+  $('#lc').innerHTML=`<h2>Additionner des lignes</h2><p class="small">Clique sur les lignes à additionner (re-clique pour en retirer une). Utile pour un tracé fait en plusieurs morceaux.</p><div style="font-size:15px;margin-bottom:4px">Σ ${a.length} ligne${a.length>1?'s':''} · <b>${fmtD(tot)}</b></div>${a.length?`<div class="sumbox">${its.map((it,i)=>{const t=S.tlayers.find(x=>x.id===it.marks[0].ly),n=it.marks.length;return `<div class="ly"><span>#${i+1} · ${it.g?'🔗 Groupe ('+n+' lignes)':esc(t?t.name:'')}</span><span class="d">${fmtD(it.marks.reduce((q,m)=>q+lineLen(m.pts),0))}</span><button data-sumrm="${i}">✕</button></div>`}).join('')}</div>`:''}${its.length>1?'<button class="on" data-sum="group" style="width:100%;margin-bottom:6px" title="Les lignes choisies ne comptent plus que pour un seul total sur la carte">🔗 Regrouper en un seul total</button>':''}${a.some(m=>m.g)?'<button data-sum="ungroup" style="width:100%;margin-bottom:6px">Dissocier le groupe</button>':''}<div class="row"><button data-sum="layer">Tout le calque actif</button><button data-sum="vis">Toutes les lignes visibles</button><button data-sum="clear">Vider</button></div>`;return}
+ if(tool==='mask'&&mp&&l&&!l.base){$('#lc').innerHTML=`<p class="small">Clique pour poser les points de la forme à GARDER. Double-clic ou Entrée pour valider. Ctrl+Z retire le dernier point.</p><div class="row"><button data-tool="mok" class="on">✔ Valider la forme</button><button data-tool="mno">Annuler</button></div>`;return}
+ $('#lc').innerHTML=l&&!l.base?`<h2 style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none" title="${esc(l.name)}">Capture : ${esc(l.name)}</h2><button class="on" data-al="go" style="width:100%;margin-bottom:6px">🎯 Caler par repères (2 clics)</button><div class="row" style="margin-bottom:6px"><button data-tool="crop"${tool==='crop'?' class="on"':''}>✂️ Rogner</button><button data-tool="mask"${tool==='mask'?' class="on"':''}>🖊️ Détourer</button>${l.crop||l.mask?'<button data-tool="rcrop">↺ Tout remettre</button>':''}</div><p class="small">Ou place à la main : glisse le calque, tire ses coins bleus.</p><label class="small">Transparence : <b id="opv"></b></label><input type="range" id="op" min="5" max="100" step="1"><label class="small">Taille : <b id="szv"></b></label><input type="range" id="sz" min="-2.5" max="1.5" step="0.002"><div class="row"><button data-f="0.9">−10 %</button><button data-f="0.99">−1 %</button><button data-f="1.01">+1 %</button><button data-f="1.1">+10 %</button></div>`:'';
+ if(l&&!l.base){const op=$('#op'),sz=$('#sz');op.value=Math.round(l.op*100);op.oninput=()=>{l.op=op.value/100;syncLc();render();dirty()};sz.oninput=()=>scaleL(l,10**sz.value);syncLc()}}
+$('#ly').onclick=e=>{const r=e.target.closest('.ly');if(!r)return;const l=S.layers.find(x=>x.id===r.dataset.id),a=e.target.dataset.a;
+ if(a==='vis'){l.vis=e.target.checked}else if(a==='del'){if(!CANCAP||RO)return;if(l.base&&!confirm('Supprimer la carte de base ?'))return;S.layers=S.layers.filter(x=>x!==l);if(sel===l.id)sel=null}else if(a==='sel'){sel=l.id;if(!l.base)setTool('layer')}
+ ui();render();dirty()};
+$('#tly').onclick=e=>{const r=e.target.closest('.ly');if(!r)return;const t=S.tlayers.find(x=>x.id===r.dataset.id),a=e.target.dataset.a;
+ if(a==='vis')t.vis=e.target.checked;
+ else if(a==='sel')tsel=t.id;
+ else if(a==='ren'){const nm=prompt('Nom du calque de tracés :',t.name);if(nm&&nm.trim())t.name=nm.trim()}
+ else if(a==='del'){if(S.tlayers.length<=1){alert('Il doit rester au moins un calque de tracés.');return}if(!confirm('Supprimer ce calque et tous ses tracés ?'))return;S.marks=S.marks.filter(m=>m.ly!==t.id);S.tlayers=S.tlayers.filter(x=>x!==t);if(tsel===t.id)tsel=S.tlayers[0].id}
+ setHint();ui();render();dirty()};
+$('#showd').onchange=e=>{showDist=e.target.checked;render();dirty()};
+$('#scal').onclick=()=>{const L=[...S.marks].reverse().find(m=>m.t==='l'&&m.pts.length>1);if(!L){alert('Trace d’abord une ligne dont tu connais la vraie distance, puis clique à nouveau.');return}
+ const v=prompt('Distance réelle du DERNIER tracé, en mètres (laisse vide pour revenir à l’échelle d’origine) :','');if(v===null)return;const d=parseFloat(String(v).replace(',','.'));userMpp=d>0?d/lineLen(L.pts):null;uiT();render();dirty()};
+$('#lall').onclick=()=>{S.layers.forEach(l=>{if(!l.base)l.vis=true});ui();render();dirty()};
+$('#lnone').onclick=()=>{S.layers.forEach(l=>{if(!l.base)l.vis=false});ui();render();dirty()};
+$('#tadd').onclick=()=>{const nm=prompt('Nom du nouveau calque de tracés :','Tracés '+(S.tlayers.length+1));if(nm===null)return;const t={id:uid(),name:nm.trim()||('Tracés '+(S.tlayers.length+1)),vis:true};S.tlayers.push(t);tsel=t.id;setHint();ui();dirty()};
+$('#lc').onclick=e=>{const sm=e.target.dataset.sum,rm=e.target.dataset.sumrm;
+ if(sm||rm!=null){const vl=new Set(S.tlayers.filter(t=>t.vis).map(t=>t.id));
+  if(rm!=null){const it=sumItems()[+rm];if(it)it.marks.forEach(m=>sumSel.delete(m))}
+  else if(sm==='clear')sumSel.clear();
+  else if(sm==='group'){const a=sumArr(),old=new Set(a.map(m=>m.g).filter(Boolean)),gid=uid();if(a.length>1){for(const m of S.marks)if(m.g&&old.has(m.g))m.g=gid;a.forEach(m=>m.g=gid);dirty()}}
+  else if(sm==='ungroup'){const old=new Set(sumArr().map(m=>m.g).filter(Boolean));for(const m of S.marks)if(old.has(m.g))delete m.g;dirty()}
+  else for(const m of S.marks)if(m.t==='l'&&vl.has(m.ly)&&(sm==='vis'||m.ly===tsel))sumSel.add(m);
+  ui();render();return}
+ const tl=e.target.dataset.tool;if(tl){const l0=selL();if(tl==='rcrop'){if(l0){delete l0.crop;delete l0.mask;ui();render();dirty()}}else if(tl==='mok')finishMask(true);else if(tl==='mno')finishMask(false);else setTool(tl);return}
+ if(e.target.dataset.a==='nr'&&al){al.nr=e.target.checked;if(al.t.length)applyFit(selL());ui();render();dirty();return}const l=selL(),a=e.target.dataset.al,f=+e.target.dataset.f;if(a==='go'){setTool('align');return}if(a&&al){if(a==='no'&&l)Object.assign(l,al.o);al=null;setTool('layer');dirty();return}if(!l||!f)return;scaleL(l,l.s*f)};
+const hints={pan:'Glisse pour te déplacer, molette pour zoomer.',layer:'Glisse le calque pour le placer, tire ses coins pour le redimensionner (ou Maj+molette). Baisse la transparence pour ajuster.',line:'Clique pour ajouter des points. Double-clic ou « Finir la ligne » pour terminer.',point:'Clique pour poser un point (étiquette optionnelle).',crop:'Tire les poignées (côtés ET coins) pour rogner librement. Glisse à l’intérieur pour déplacer la capture. La partie rognée reste visible en transparence.',mask:'Clique pour dessiner la forme à GARDER (autant de points que tu veux). Double-clic ou Entrée pour valider.',sum:'Clique sur les lignes à additionner (re-clique pour retirer). Le total s’affiche en bas à gauche.',align:'',erase:'Clique sur une ligne ou un point pour le supprimer.'};
+function setHint(){const tl=S.tlayers.find(t=>t.id===tsel),suf=(tool==='line'||tool==='point')&&tl?` (calque : ${tl.name})`:'';$('#hint').textContent=(tool==='align'&&al?ahf():S.layers.length?hints[tool]:'Commence par choisir le dossier des tuiles (ou une image de carte).')+suf}
+function setTool(t){if((RO&&t!=='pan')||(!CANCAP&&['layer','align','crop','mask'].includes(t)))return;if(cur&&t!=='line')finish();if((t==='crop'||t==='mask')){const l=selL();if(!l||l.base){alert('Sélectionne d’abord une capture dans la liste des calques.');return}}if(t!=='mask')mp=null;if(t==='align'&&!al){const l=selL();if(!l||l.base){alert('Sélectionne d’abord une capture dans la liste des calques.');return}al={id:l.id,step:0,u:[],t:[],nr:true,err:null,o:{x:l.x,y:l.y,s:l.s,r:l.r||0}}}if(t!=='align')al=null;tool=t;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));setHint();ui();render()}
+$('#tools').onclick=e=>{if(e.target.dataset.t)setTool(e.target.dataset.t)};
+function finish(){if(cur&&cur.pts.length>0)S.marks.push(cur);cur=null;uiT();render();dirty()}
+$('#fin').onclick=finish;
+function undo(){if(RO)return;if(tool==='mask'&&mp){mp.pop();if(!mp.length)mp=null;render();setHint();ui();return}if(cur){cur.pts.pop();if(!cur.pts.length)cur=null}else S.marks.pop();uiT();render();dirty()}
+$('#undo').onclick=undo;
+$('#clr').onclick=()=>{if(confirm('Effacer tous les tracés ?')){S.marks=[];cur=null;uiT();render();dirty()}};
+$('#lw').oninput=e=>{lw=+e.target.value;dirty()};$('#col').oninput=dirty;
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&e.target.type==='text')return;if(e.key==='Enter'){if(tool==='mask'&&mp)finishMask(true);else finish()}else if(e.key==='Escape'){cur=null;if(tool==='mask'&&mp)finishMask(false);else render()}else if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}else if(!e.ctrlKey&&!e.metaKey&&(e.key==='v'||e.key==='V'))toggleView()});
+/* souris / tactile */
+function dist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+function click(p){if(!S.layers.length)return;
+ if(tool==='line'){if(!cur)cur={t:'l',pts:[],color:$('#col').value,w:lw,ly:tsel};cur.pts.push(p)}
+ else if(tool==='point'){S.marks.push({t:'p',x:p[0],y:p[1],r:lw*2.2,color:$('#col').value,label:$('#lbl').value.trim(),ly:tsel})}
+ else if(tool==='erase'){const tol=12/V.z,vl=new Set(S.tlayers.filter(t=>t.vis).map(t=>t.id));for(let i=S.marks.length-1;i>=0;i--){const m=S.marks[i];if(!vl.has(m.ly))continue;let d=1e9;
+   if(m.t==='p')d=Math.hypot(p[0]-m.x,p[1]-m.y)-m.r;else if(m.pts.length===1)d=Math.hypot(p[0]-m.pts[0][0],p[1]-m.pts[0][1]);else for(let j=1;j<m.pts.length;j++)d=Math.min(d,dist(p,m.pts[j-1],m.pts[j])-m.w/2);
+   if(d<tol){S.marks.splice(i,1);break}}}
+ else if(tool==='layer'||tool==='crop'){for(let i=S.layers.length-1;i>0;i--){const l=S.layers[i];if(!l.vis)continue;const u=toLocal(l,p),r=cropR(l);if(u[0]>=r.x0&&u[0]<=r.x1&&u[1]>=r.y0&&u[1]<=r.y1){sel=l.id;ui();break}}}
+ else if(tool==='mask'){const l=selL();if(l&&!l.base){if(!mp)mp=[];mp.push(toLocal(l,p));setHint();ui()}}
+ else if(tool==='sum'){const m=hitLine(p);if(m){const mem=m.g?S.marks.filter(x=>x.g===m.g):[m],all=mem.every(x=>sumSel.has(x));mem.forEach(x=>all?sumSel.delete(x):sumSel.add(x));ui()}}
+ else if(tool==='align'&&al){const l=selL();
+  if(al.step%2===0){al.u.push(toLocal(l,p));al.step++}
+  else{al.t.push(p);applyFit(l);al.step++;if(al.t.length>=4){al=null;setTool('layer');dirty();return}}
+  setHint();ui()}
+ uiT();render();dirty()}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const l=selL();dn={x:e.clientX,y:e.clientY,vx:V.x,vy:V.y,mv:false,lx:l?l.x:0,ly:l?l.y:0,rs:null};
+ if(tool==='layer'&&l&&!l.base){const r=cv.getBoundingClientRect(),cs=corners(l);for(let i=0;i<4;i++){const sx=cs[i][0]*V.z+V.x+r.left,sy=cs[i][1]*V.z+V.y+r.top;if(Math.hypot(e.clientX-sx,e.clientY-sy)<16){dn.rs={i,ax:cs[3-i][0],ay:cs[3-i][1]};break}}}
+ if(tool==='crop'&&l&&!l.base){const r=cv.getBoundingClientRect(),hs=cropHandles(l);for(let i=0;i<8;i++){const sx=hs[i][0]*V.z+V.x+r.left,sy=hs[i][1]*V.z+V.y+r.top;if(Math.hypot(e.clientX-sx,e.clientY-sy)<16){dn.cr=i;break}}}};
+cv.onpointermove=e=>{const r=cv.getBoundingClientRect();hover=w2(e.clientX-r.left,e.clientY-r.top);
+ if(dn){const dx=e.clientX-dn.x,dy=e.clientY-dn.y;if(!dn.mv&&Math.hypot(dx,dy)>5)dn.mv=true;
+  if(dn.mv){const l=selL();if(dn.cr!=null){const W=l.img.width,H=l.img.height,u=toLocal(l,hover),r=cropR(l),m=4,i=dn.cr;let{x0,y0,x1,y1}=r;
+   if(i===0||i===6||i===7)x0=Math.max(0,Math.min(u[0],x1-m));
+   if(i===2||i===3||i===4)x1=Math.min(W,Math.max(u[0],x0+m));
+   if(i===0||i===1||i===2)y0=Math.max(0,Math.min(u[1],y1-m));
+   if(i===4||i===5||i===6)y1=Math.min(H,Math.max(u[1],y0+m));
+   l.crop=[x0,y0,x1,y1];dirty()}
+  else if(dn.rs){const q=dn.rs,cr=cropR(l),nat=[[cr.x0,cr.y0],[cr.x1,cr.y0],[cr.x0,cr.y1],[cr.x1,cr.y1]],n=nat[q.i],a=nat[3-q.i],ns=Math.max(.001,Math.hypot(hover[0]-q.ax,hover[1]-q.ay)/Math.hypot(n[0]-a[0],n[1]-a[1])),v=rot([a[0]*ns,a[1]*ns],l.r||0);l.x=q.ax-v[0];l.y=q.ay-v[1];l.s=ns;syncLc();dirty()}else if((tool==='layer'||tool==='crop')&&l&&!l.base){l.x=dn.lx+dx/V.z;l.y=dn.ly+dy/V.z;dirty()}else{V.x=dn.vx+dx;V.y=dn.vy+dy}}}
+ if((dn&&dn.mv)||cur||(tool==='mask'&&mp))render()};
+cv.onpointerup=e=>{if(dn&&!dn.mv){const r=cv.getBoundingClientRect();click(w2(e.clientX-r.left,e.clientY-r.top))}dn=null};
+cv.ondblclick=()=>{if(tool==='line'&&cur){cur.pts.pop();finish()}else if(tool==='mask'&&mp){mp.pop();finishMask(true)}};
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,f=Math.exp(-(e.deltaY||e.deltaX)*.0015),l=selL();
+ if(e.shiftKey&&l&&!l.base){const p=w2(mx,my),ns=l.s*f;l.x=p[0]-(p[0]-l.x)*ns/l.s;l.y=p[1]-(p[1]-l.y)*ns/l.s;l.s=ns;syncLc();dirty()}
+ else{const nz=Math.min(16,Math.max(.004,V.z*f));V.x=mx-(mx-V.x)*nz/V.z;V.y=my-(my-V.y)*nz/V.z;V.z=nz}render()},{passive:false});
+const zoomBy=f=>{const mx=cv.clientWidth/2,my=cv.clientHeight/2,nz=V.z*f;V.x=mx-(mx-V.x)*f;V.y=my-(my-V.y)*f;V.z=nz;render()};
+$('#zi').onclick=()=>zoomBy(1.3);$('#zo').onclick=()=>zoomBy(1/1.3);$('#zf').onclick=fit;
+addEventListener('resize',render);
+/* export PNG */
+async function exp(mode){const b=S.layers[0];if(!b||!b.img){alert('Charge d’abord la carte de base.');return}
+ let r,k;const W=b.img.width,H=b.img.height;
+ if(mode==='vue'){const a=w2(0,0),d=w2(cv.clientWidth,cv.clientHeight);r={x0:a[0],y0:a[1],x1:d[0],y1:d[1]};k=2*V.z}else{r=marksBox()||{x0:0,y0:0,x1:W,y1:H};k=1}
+ const w=r.x1-r.x0,h=r.y1-r.y0;k=Math.min(k,8192/Math.max(w,h));
+ const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const x=c.getContext('2d');x.setTransform(k,0,0,k,-r.x0*k,-r.y0*k);
+ const withMap=mode!=='tr';busy=true;$('#hint').textContent='Préparation de l’export…';
+ try{if(withMap&&b.tiles&&A().T){const z=Math.max(0,Math.min(A().mz,Math.ceil(MZ+Math.log2(k)-1e-6)));EX={x0:r.x0,y0:r.y0,x1:r.x1,y1:r.y1,z,k};await ensure(z,EX)}
+  if(withMap)paintLayers(x);paintMarks(x,false);if(showDist)drawDists(x,Math.max(1,Math.max(c.width,c.height)/900)/k,false)}catch(e){alert('Export impossible : '+e.message)}
+ EX=null;busy=false;setHint();
+ const u=c.toDataURL('image/png');$('#eimg').src=u;$('#edl').href=u;$('#edl').download='gta-'+(mode==='tr'?'traces':vu==='sat'?'satellite':'route')+'.png';$('#modal').hidden=false}
+$('#e1').onclick=()=>exp('tr');$('#e2').onclick=()=>exp('map');$('#e3').onclick=()=>exp('vue');$('#mc').onclick=()=>$('#modal').hidden=true;
+/* sauvegarde / chargement du projet en fichier (indépendant du stockage du navigateur) */
+function exportProject(){const data={v:1,layers:S.layers.map(({img,mips,...l})=>l),marks:S.marks,tlayers:S.tlayers,tsel,lw,color:$('#col').value,vu,showDist,userMpp};
+ const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='gta-map-projet.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+async function importProject(file){if(RO)return;let data;try{data=JSON.parse(await file.text())}catch(e){alert('Fichier de projet invalide.');return}
+ if(!confirm('Charger ce projet va remplacer les calques et tracés actuels. Continuer ?'))return;
+ if(!(CLOUD_ON&&!CANCAP))S.layers=data.layers||[];S.marks=data.marks||[];S.tlayers=data.tlayers||[];tsel=data.tsel||null;lw=data.lw||6;vu=data.vu||'sat';sel=null;showDist=data.showDist!==false;userMpp=data.userMpp||null;
+ $('#lw').value=lw;if(data.color)$('#col').value=data.color;
+ if(CLOUD_ON)S.layers.forEach(l=>{if(l.src)delete l.path});
+ for(const l of S.layers)if(!l.img)l.img=l.tiles?{width:WS,height:WS}:await mk(l.src);
+ ensureTL();S.marks.forEach(m=>{if(!m.ly)m.ly=S.tlayers[0].id});
+ S.layers.forEach(l=>{if(l.img&&!l.tiles&&!l.mips)buildMips(l)});
+ ui();fit();setTool('pan');await restoreHandles();probe();dirty()}
+$('#psave').onclick=exportProject;
+$('#pload').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importProject(f)};
+/* ===== Module en ligne ===== */
+let SES=null;try{SES=JSON.parse(localStorage.getItem('gta-session')||'null')}catch(e){}
+const setSes=v=>{SES=v;try{v?localStorage.setItem('gta-session',JSON.stringify(v)):localStorage.removeItem('gta-session')}catch(e){}};
+async function authReq(grant,body){const r=await fetch(CLOUD.url+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:CLOUD.key,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error_description||j.msg||j.message||('HTTP '+r.status));e.status=r.status;throw e}return j}
+const toSes=j=>({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user_id:j.user&&j.user.id});
+let refreshing=null;
+function refresh(){if(!SES)return Promise.reject(new Error('Session expirée'));return refreshing||(refreshing=authReq('refresh_token',{refresh_token:SES.refresh_token}).then(j=>{setSes(toSes(j))}).finally(()=>{refreshing=null}))}
+async function api(path,o={}){if(!SES)throw new Error('Session expirée');if(SES.expires_at-Date.now()/1000<60)await refresh();
+ const go=()=>fetch(CLOUD.url+path,{...o,headers:{apikey:CLOUD.key,Authorization:'Bearer '+SES.access_token,...(o.headers||{})}});
+ let r=await go();if(r.status===401){await refresh();r=await go()}
+ if(!r.ok){const t=await r.text();throw new Error(t||('HTTP '+r.status))}return r}
+const jget=async p=>(await api(p)).json();
+const upsert=(t,row,conf)=>api('/rest/v1/'+t+'?on_conflict='+conf,{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(row)});
+const b2d=b=>new Promise((a,j)=>{const r=new FileReader();r.onload=()=>a(r.result);r.onerror=j;r.readAsDataURL(b)});
+async function fetchImg(path){return b2d(await(await api('/storage/v1/object/authenticated/captures/'+path)).blob())}
+async function uploadImg(l){const b=await(await fetch(l.src)).blob(),ext=(b.type.split('/')[1]||'png').replace('jpeg','jpg'),path=uid()+Date.now().toString(36)+'.'+ext;
+ await api('/storage/v1/object/captures/'+path,{method:'POST',headers:{'Content-Type':b.type||'image/png'},body:b});return path}
+const setSync=t=>{$('#sync').textContent=t};
+let saving=false,again=false,lastShared='';
+async function saveCloud(){if(RO||!ME)return;if(saving){again=true;return}saving=true;setSync('⏳');unsaved=false;
+ try{if(CANCAP){for(const l of S.layers)if(!l.tiles&&!l.path&&l.src)l.path=await uploadImg(l);
+   const meta=S.layers.map(({img,mips,src,vis,...l})=>l),js=JSON.stringify(meta);
+   if(js!==lastShared){await upsert('shared',{key:'layers',data:{layers:meta},updated_at:new Date().toISOString()},'key');lastShared=js}}
+  const data={marks:S.marks,tlayers:S.tlayers,tsel,lw,color:$('#col').value,vu,showDist,userMpp,vis:Object.fromEntries(S.layers.map(l=>[l.id,!!l.vis]))};
+  await upsert('user_state',{owner:ME.id,data,updated_at:new Date().toISOString()},'owner');setSync('☁️ Enregistré')}
+ catch(e){unsaved=true;setSync('⚠️ Non enregistré');flash('⚠️ Enregistrement impossible : '+String(e.message).slice(0,160),9000)}
+ saving=false;if(again){again=false;dirty()}}
+async function flushSave(){if(RO||!ME)return;clearTimeout(tm);if(unsaved)await saveCloud();while(saving)await new Promise(r=>setTimeout(r,60))}
+async function loadCloud(ownerId){const own=ownerId===ME.id;RO=!own;document.body.classList.toggle('ro',RO);
+ const[sh,us]=await Promise.all([jget('/rest/v1/shared?key=eq.layers&select=data'),jget('/rest/v1/user_state?owner=eq.'+ownerId+'&select=data')]);
+ const meta=(sh[0]&&sh[0].data&&sh[0].data.layers)||[],r=(us[0]&&us[0].data)||{},vis=r.vis||{};lastShared=JSON.stringify(meta);
+ const ls=await Promise.all(meta.map(async m=>{const l={...m,vis:vis[m.id]!==false};if(!l.tiles){try{l.src=await fetchImg(l.path);l.img=await mk(l.src)}catch(e){return null}}else l.img={width:WS,height:WS};return l}));
+ S.layers=ls.filter(Boolean);S.marks=r.marks||[];S.tlayers=r.tlayers||[];tsel=r.tsel||null;lw=r.lw||6;vu=r.vu||vu||'sat';showDist=r.showDist!==false;userMpp=r.userMpp||null;sel=null;
+ $('#lw').value=lw;$('#col').value=r.color||'#ff3b30';ensureTL();S.marks.forEach(m=>{if(!m.ly)m.ly=S.tlayers[0].id});
+ S.layers.forEach(l=>{if(l.img&&!l.tiles)buildMips(l)});
+ if(S.layers[0]&&S.layers[0].tiles&&SETS[vu]&&!SETS[vu].T){vu=SETS.sat.T?'sat':'road'}
+ ui();fit();setTool('pan');probe();setSync(RO?'':'☁️ Chargé')}
+async function enter(){const prof=(await jget('/rest/v1/profiles?id=eq.'+SES.user_id+'&select=id,username,role,see_all'))[0];if(!prof)throw new Error('Profil introuvable : demande à l’administrateur.');
+ ME=prof;CANCAP=prof.role==='admin';document.body.classList.toggle('na',!CANCAP);$('#login').hidden=true;
+ $('#uname').textContent=prof.username+(CANCAP?' (admin)':'');$('#ubar').hidden=false;
+ await loadCloud(prof.id);
+ if(CANCAP||prof.see_all){try{const us=await jget('/rest/v1/profiles?select=id,username&order=username');const w=$('#who');
+   w.innerHTML=us.map(u=>`<option value="${u.id}" ${u.id===prof.id?'selected':''}>${u.id===prof.id?'Ma carte':esc(u.username)}</option>`).join('');w.hidden=us.length<2}catch(e){}}}
+$('#who').onchange=async e=>{await flushSave();try{await loadCloud(e.target.value)}catch(err){flash('⚠️ '+err.message,8000)}};
+$('#logout').onclick=async()=>{await flushSave();setSes(null);location.reload()};
+addEventListener('beforeunload',e=>{if(CLOUD_ON&&unsaved&&!RO){e.preventDefault();e.returnValue=''}});
+function showLogin(msg){$('#login').hidden=false;$('#lerr').textContent=msg||'';$('#lid').focus()}
+$('#lform').onsubmit=async e=>{e.preventDefault();const id=$('#lid').value.trim().toLowerCase().replace(/\s+/g,''),pw=$('#lpw').value;$('#lgo').disabled=true;$('#lerr').textContent='';
+ try{const j=await authReq('password',{email:id+'@'+CLOUD.domain,password:pw});setSes(toSes(j));$('#lpw').value='';await enter()}
+ catch(err){setSes(null);showLogin(err.status===400||err.status===401?'Identifiant ou mot de passe incorrect.':'Connexion impossible : '+err.message)}
+ $('#lgo').disabled=false};
+async function boot(){if(!CLOUD_ON){load();return}
+ if(SES){try{await enter();return}catch(err){if(!/Session|JWT|401|invalid|expired/i.test(String(err.message))){showLogin('Chargement impossible : '+err.message);return}setSes(null)}}
+ showLogin()}
+boot();
+</script></body></html>
