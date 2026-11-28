@@ -41,6 +41,9 @@ summary{cursor:pointer;font-size:11px;text-transform:uppercase;letter-spacing:.0
 #login h1{margin:0 0 4px;font-size:18px}#login input{font:inherit;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}#lerr{color:#d92d20;font-size:13px;min-height:18px}
 #ubar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}#ubar[hidden]{display:none}#ubar select{font:inherit;max-width:150px;padding:4px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}#sync{color:var(--mu);font-size:12px}
 body.na .cap,body.na [data-a=del]{display:none!important}
+#shm{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}#shm[hidden]{display:none}
+#shm .box{background:var(--pn);border:1px solid var(--bd);border-radius:14px;padding:18px;width:min(360px,100%);max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:8px}#shm h2{margin:0;font-size:15px;text-transform:none;letter-spacing:0;color:var(--tx)}
+#tly button[data-a=share]{min-width:34px}
 body.ro .edit{pointer-events:none;opacity:.35}
 body.ro #hint::before{content:'👁 Lecture seule — ';font-weight:700}
 @media(min-width:721px){#sec-tools{position:sticky;top:0;z-index:3;background:var(--pn);padding:6px 0 8px;border-bottom:1px solid var(--bd)}}
@@ -76,6 +79,7 @@ body.ro #hint::before{content:'👁 Lecture seule — ';font-weight:700}
 <main><canvas id="cv"></canvas><div id="hint"></div><div id="reco" hidden></div><div id="sumbadge" hidden></div><div id="need" hidden><b>Choisis un dossier de tuiles</b><br><span class="small">Les dossiers extraits de tes archives (fichiers 7_12_34.jpg…). Rien n'est envoyé sur internet.</span><br><br><span class="row"><label class="btn on" data-pick="sat">🛰️ Satellite<input id="fd2" type="file" webkitdirectory hidden></label><label class="btn on" data-pick="road">🛣️ Route<input id="fd3" type="file" webkitdirectory hidden></label></span></div><div id="vsw" hidden><button data-v="sat">🛰️ Satellite</button><button data-v="road">🛣️ Route</button></div>
   <div id="zoom"><button id="zo">−</button><button id="zf">Ajuster</button><button id="zi">+</button></div></main>
 <div id="login" hidden><form id="lform"><h1>🗺️ GTA Map</h1><span class="small">Connecte-toi avec l'identifiant et le mot de passe qu'on t'a donnés.</span><input id="lid" placeholder="Identifiant (ou adresse e-mail)" autocomplete="username" autocapitalize="none" required><input id="lpw" type="password" placeholder="Mot de passe" autocomplete="current-password" required><div id="lerr"></div><button class="btn on" id="lgo" type="submit">Se connecter</button></form></div>
+<div id="shm" hidden><div class="box"><h2 id="shtitle"></h2><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sh-all"> 🌍 Tout le monde</label><div id="sh-list"></div><div class="row"><button class="btn on" id="sh-ok">Enregistrer</button><button id="sh-no">Annuler</button></div></div></div>
 <div id="modal" hidden><img id="eimg" alt="Export"><p>Clic droit / appui long sur l'image → « Enregistrer l'image »</p>
   <div class="row"><a class="btn" id="edl" download="gta-map.png" style="color:#fff">Télécharger</a><button id="mc">Fermer</button></div></div>
 <script>
@@ -260,7 +264,7 @@ function applyFit(l){const n=al.t.length,U=al.u,T=al.t,mean=A=>[A.slice(0,n).red
  al.err=n>1?U.slice(0,n).reduce((a,u,i)=>{const w=fromLocal(l,u);return a+Math.hypot(w[0]-T[i][0],w[1]-T[i][1])},0)/n:null}
 /* interface */
 function uiT(){const box=$('#tly'),st=box.scrollTop;
- box.innerHTML=S.tlayers.map(t=>{const tot=S.marks.reduce((a,m)=>a+(m.ly===t.id&&m.t==='l'?lineLen(m.pts):0),0);return `<div class="ly ${t.id===tsel?'sel':''}" data-id="${t.id}"><input type="checkbox" data-a="vis" ${t.vis?'checked':''}><span data-a="sel" title="Cliquer pour dessiner sur ce calque">${t.id===tsel?'✏️ ':''}${esc(t.name)}</span>${tot>0?`<span class="d" title="Distance totale estimée des lignes de ce calque">${fmtD(tot)}</span>`:''}<button data-a="ren">✎</button><button data-a="del">✕</button></div>`}).join('');box.scrollTop=st;
+ box.innerHTML=S.tlayers.map(t=>{const tot=S.marks.reduce((a,m)=>a+(m.ly===t.id&&m.t==='l'?lineLen(m.pts):0),0);return `<div class="ly ${t.id===tsel?'sel':''}" data-id="${t.id}"><input type="checkbox" data-a="vis" ${t.vis?'checked':''}><span data-a="sel" title="Cliquer pour dessiner sur ce calque">${t.id===tsel?'✏️ ':''}${esc(t.name)}</span>${tot>0?`<span class="d" title="Distance totale estimée des lignes de ce calque">${fmtD(tot)}</span>`:''}${CLOUD_ON&&CANCAP&&!RO?`<button data-a="share" title="Choisir qui peut voir ce calque">${shLabel(t)}</button>`:''}<button data-a="ren">✎</button><button data-a="del">✕</button></div>`}).join('');box.scrollTop=st;
  $('#scl').textContent='Échelle : 1 px de carte ≈ '+mpp().toFixed(2).replace('.',',')+' m (1 unité de jeu ≈ 1 m)';$('#showd').checked=showDist}
 function ui(){const pend=(PENDING.sat&&!SETS.sat.T)||(PENDING.road&&!SETS.road.T);$('#need').hidden=!(!(SETS.sat.T||SETS.road.T)&&!pend&&(!S.layers.length||S.layers[0].tiles));$('#vsw').hidden=!(S.layers[0]&&S.layers[0].tiles);document.querySelectorAll('#vsw button').forEach(b=>{b.classList.toggle('on',b.dataset.v===vu);b.style.opacity=SETS[b.dataset.v].T?1:.55});
  const rb=[];if(PENDING.sat&&!SETS.sat.T)rb.push('<button data-r="sat" class="btn on">🔗 Reconnecter Satellite</button><button data-p="sat" class="btn">📂 Choisir à nouveau</button>');if(PENDING.road&&!SETS.road.T)rb.push('<button data-r="road" class="btn on">🔗 Reconnecter Route</button><button data-p="road" class="btn">📂 Choisir à nouveau</button>');$('#reco').innerHTML=rb.join('');$('#reco').hidden=!rb.length;
@@ -279,6 +283,7 @@ $('#ly').onclick=e=>{const r=e.target.closest('.ly');if(!r)return;const l=S.laye
 $('#tly').onclick=e=>{const r=e.target.closest('.ly');if(!r)return;const t=S.tlayers.find(x=>x.id===r.dataset.id),a=e.target.dataset.a;
  if(a==='vis')t.vis=e.target.checked;
  else if(a==='sel')tsel=t.id;
+ else if(a==='share'){openShare(t);return}
  else if(a==='ren'){const nm=prompt('Nom du calque de tracés :',t.name);if(nm&&nm.trim())t.name=nm.trim()}
  else if(a==='del'){if(S.tlayers.length<=1){alert('Il doit rester au moins un calque de tracés.');return}if(!confirm('Supprimer ce calque et tous ses tracés ?'))return;S.marks=S.marks.filter(m=>m.ly!==t.id);S.tlayers=S.tlayers.filter(x=>x!==t);if(tsel===t.id)tsel=S.tlayers[0].id}
  setHint();ui();render();dirty()};
@@ -390,21 +395,35 @@ async function fetchImg(path){return b2d(await(await api('/storage/v1/object/aut
 async function uploadImg(l){const b=await(await fetch(l.src)).blob(),ext=(b.type.split('/')[1]||'png').replace('jpeg','jpg'),path=uid()+Date.now().toString(36)+'.'+ext;
  await api('/storage/v1/object/captures/'+path,{method:'POST',headers:{'Content-Type':b.type||'image/png'},body:b});return path}
 const setSync=t=>{$('#sync').textContent=t};
-let saving=false,again=false,lastShared='';
+let saving=false,again=false,lastShared='',SH={},USERS=null;
+const shLabel=t=>!t.share?'🔗':t.share.all?'🌍':'👥'+(t.share.users||[]).length;
+async function syncShares(){const want=S.tlayers.filter(t=>t.share&&(t.share.all||(t.share.users||[]).length));
+ for(const t of want){const row={owner:ME.id,owner_name:ME.username,layer_id:t.id,name:t.name,everyone:!!t.share.all,viewers:t.share.all?[]:(t.share.users||[]),marks:S.marks.filter(m=>m.ly===t.id)},h=JSON.stringify(row);
+  if(SH[t.id]!==h){await upsert('shared_traces',{...row,updated_at:new Date().toISOString()},'owner,layer_id');SH[t.id]=h}}
+ const gone=Object.keys(SH).filter(id=>!want.some(t=>t.id===id));
+ if(gone.length){await api('/rest/v1/shared_traces?owner=eq.'+ME.id+'&layer_id=in.('+gone.map(x=>'"'+x+'"').join(',')+')',{method:'DELETE'});gone.forEach(id=>{delete SH[id]})}}
+async function openShare(t){let us;try{us=USERS||(USERS=await jget('/rest/v1/profiles?select=id,username&order=username'))}catch(e){flash('⚠️ Liste des personnes indisponible : '+String(e.message).slice(0,120),8000);return}
+ us=us.filter(u=>u.id!==ME.id);const sh=t.share||{all:false,users:[]};
+ $('#shtitle').textContent='Qui peut voir « '+t.name+' » ?';$('#sh-all').checked=!!sh.all;
+ $('#sh-list').innerHTML=us.length?us.map(u=>`<label class="small" style="display:flex;gap:6px;align-items:center;margin:3px 0"><input type="checkbox" value="${u.id}" ${(sh.users||[]).includes(u.id)?'checked':''}> ${esc(u.username)}</label>`).join(''):'<p class="small">Aucune autre personne pour l’instant.</p>';
+ const sync=()=>$('#sh-list').querySelectorAll('input').forEach(i=>{i.disabled=$('#sh-all').checked});$('#sh-all').onchange=sync;sync();$('#shm').hidden=false;
+ $('#sh-no').onclick=()=>{$('#shm').hidden=true};
+ $('#sh-ok').onclick=()=>{const all=$('#sh-all').checked,users=all?[]:[...$('#sh-list').querySelectorAll('input:checked')].map(i=>i.value);t.share=(all||users.length)?{all,users}:null;$('#shm').hidden=true;uiT();dirty()}}
 async function saveCloud(){if(RO||!ME)return;if(saving){again=true;return}saving=true;setSync('⏳');unsaved=false;
  try{if(CANCAP){for(const l of S.layers)if(!l.tiles&&!l.path&&l.src)l.path=await uploadImg(l);
    const meta=S.layers.map(({img,mips,src,vis,...l})=>l),js=JSON.stringify(meta);
    if(js!==lastShared){await upsert('shared',{key:'layers',data:{layers:meta},updated_at:new Date().toISOString()},'key');lastShared=js}}
   const data={marks:S.marks,tlayers:S.tlayers,tsel,lw,color:$('#col').value,vu,showDist,userMpp,vis:Object.fromEntries(S.layers.map(l=>[l.id,!!l.vis]))};
-  await upsert('user_state',{owner:ME.id,data,updated_at:new Date().toISOString()},'owner');setSync('☁️ Enregistré')}
+  await upsert('user_state',{owner:ME.id,data,updated_at:new Date().toISOString()},'owner');if(CANCAP)await syncShares();setSync('☁️ Enregistré')}
  catch(e){unsaved=true;setSync('⚠️ Non enregistré');flash('⚠️ Enregistrement impossible : '+String(e.message).slice(0,160),9000)}
  saving=false;if(again){again=false;dirty()}}
 async function flushSave(){if(RO||!ME)return;clearTimeout(tm);if(unsaved)await saveCloud();while(saving)await new Promise(r=>setTimeout(r,60))}
-async function loadCloud(ownerId){const own=ownerId===ME.id;RO=!own;document.body.classList.toggle('ro',RO);
- const[sh,us]=await Promise.all([jget('/rest/v1/shared?key=eq.layers&select=data'),jget('/rest/v1/user_state?owner=eq.'+ownerId+'&select=data')]);
- const meta=(sh[0]&&sh[0].data&&sh[0].data.layers)||[],r=(us[0]&&us[0].data)||{},vis=r.vis||{};lastShared=JSON.stringify(meta);
+async function loadCloud(ownerId,viaShare){const own=ownerId===ME.id&&!viaShare;RO=!own;document.body.classList.toggle('ro',RO);
+ const[sh,us]=await Promise.all([jget('/rest/v1/shared?key=eq.layers&select=data'),viaShare?jget('/rest/v1/shared_traces?owner=eq.'+ownerId+'&select=layer_id,name,marks&order=name'):jget('/rest/v1/user_state?owner=eq.'+ownerId+'&select=data')]);
+ if(own&&CANCAP){SH={};try{(await jget('/rest/v1/shared_traces?owner=eq.'+ME.id+'&select=layer_id')).forEach(x=>{SH[x.layer_id]=''})}catch(e){}}
+ const meta=(sh[0]&&sh[0].data&&sh[0].data.layers)||[],r=viaShare?{}:((us[0]&&us[0].data)||{}),vis=r.vis||{};lastShared=JSON.stringify(meta);
  const ls=await Promise.all(meta.map(async m=>{const l={...m,vis:vis[m.id]!==false};if(!l.tiles){try{l.src=await fetchImg(l.path);l.img=await mk(l.src)}catch(e){return null}}else l.img={width:WS,height:WS};return l}));
- S.layers=ls.filter(Boolean);S.marks=r.marks||[];S.tlayers=r.tlayers||[];tsel=r.tsel||null;lw=r.lw||6;vu=r.vu||vu||'sat';showDist=r.showDist!==false;userMpp=r.userMpp||null;sel=null;
+ S.layers=ls.filter(Boolean);S.marks=viaShare?us.flatMap(x=>(x.marks||[]).map(m=>({...m,ly:x.layer_id}))):(r.marks||[]);S.tlayers=viaShare?us.map(x=>({id:x.layer_id,name:x.name,vis:true})):(r.tlayers||[]);tsel=r.tsel||null;lw=r.lw||6;vu=r.vu||vu||'sat';showDist=r.showDist!==false;userMpp=r.userMpp||null;sel=null;
  $('#lw').value=lw;$('#col').value=r.color||'#ff3b30';ensureTL();S.marks.forEach(m=>{if(!m.ly)m.ly=S.tlayers[0].id});
  S.layers.forEach(l=>{if(l.img&&!l.tiles)buildMips(l)});
  if(S.layers[0]&&S.layers[0].tiles&&SETS[vu]&&!SETS[vu].T){vu=SETS.sat.T?'sat':'road'}
@@ -414,8 +433,10 @@ async function enter(){const prof=(await jget('/rest/v1/profiles?id=eq.'+SES.use
  $('#uname').textContent=prof.username+(CANCAP?' (admin)':'');$('#ubar').hidden=false;
  await loadCloud(prof.id);
  if(CANCAP||prof.see_all){try{const us=await jget('/rest/v1/profiles?select=id,username&order=username');const w=$('#who');
-   w.innerHTML=us.map(u=>`<option value="${u.id}" ${u.id===prof.id?'selected':''}>${u.id===prof.id?'Ma carte':esc(u.username)}</option>`).join('');w.hidden=us.length<2}catch(e){}}}
-$('#who').onchange=async e=>{await flushSave();try{await loadCloud(e.target.value)}catch(err){flash('⚠️ '+err.message,8000)}};
+   w.innerHTML=us.map(u=>`<option value="${u.id}" ${u.id===prof.id?'selected':''}>${u.id===prof.id?'Ma carte':esc(u.username)}</option>`).join('');w.hidden=us.length<2}catch(e){}}
+ else{try{const sh=await jget('/rest/v1/shared_traces?select=owner,owner_name'),seen=new Map();sh.forEach(x=>seen.set(x.owner,x.owner_name));
+   if(seen.size){const w=$('#who');w.innerHTML=`<option value="${prof.id}" selected>Ma carte</option>`+[...seen].map(([id,n])=>`<option value="s:${id}">👁 ${esc(n||'admin')} (partagé)</option>`).join('');w.hidden=false}}catch(e){}}}
+$('#who').onchange=async e=>{await flushSave();const v=e.target.value;try{v.startsWith('s:')?await loadCloud(v.slice(2),true):await loadCloud(v)}catch(err){flash('⚠️ '+err.message,8000)}};
 $('#logout').onclick=async()=>{await flushSave();setSes(null);location.reload()};
 addEventListener('beforeunload',e=>{if(CLOUD_ON&&unsaved&&!RO){e.preventDefault();e.returnValue=''}});
 function showLogin(msg){$('#login').hidden=false;$('#lerr').textContent=msg||'';$('#lid').focus()}
